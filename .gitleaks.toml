@@ -1,0 +1,10 @@
+# Configuration du scan de secrets (workflow secrets-scan.yml).
+# Règles par défaut de gitleaks + exception pour les mots de passe factices des tests.
+title = "mycam-api"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Identifiants factices utilisés uniquement par les tests"
+paths = ['''^test/''']

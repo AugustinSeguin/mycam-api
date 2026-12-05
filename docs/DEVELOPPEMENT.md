@@ -26,16 +26,16 @@ Pour lancer le front contre cette API : `CLIENT_URL=http://localhost:5173` et `C
 
 ## Scripts npm
 
-| Commande                                                                                        | Rôle                                                               |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                                                                                   | API en mode watch (tsx)                                            |
-| `npm run check`                                                                                 | typecheck + lint + format + tests : **à lancer avant chaque push** |
-| `npm test` / `npm run test:watch`                                                               | tests Vitest (nécessitent la base `mycam_test`)                    |
-| `npm run lint` / `npm run format`                                                               | ESLint / Prettier                                                  |
-| `npm run build`                                                                                 | compile dans `dist/` (+ copie des migrations SQL)                  |
-| `npm run dev:migrate`                                                                           | migrations sur la base du `.env`                                   |
-| `npm run dev:user:create -- …`                                                                  | créer un compte                                                    |
-| `npm run dev:device:provision -- --api-url https://… --ca-file /etc/ssl/certs/ISRG_Root_X1.pem` | provisionner une caméra de test                                    |
+| Commande                                                               | Rôle                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                                                          | API en mode watch (tsx)                                            |
+| `npm run check`                                                        | typecheck + lint + format + tests : **à lancer avant chaque push** |
+| `npm test` / `npm run test:watch`                                      | tests Vitest (nécessitent la base `mycam_test`)                    |
+| `npm run lint` / `npm run format`                                      | ESLint / Prettier                                                  |
+| `npm run build`                                                        | compile dans `dist/` (+ copie des migrations SQL)                  |
+| `npm run dev:migrate`                                                  | migrations sur la base du `.env`                                   |
+| `npm run dev:user:create -- …`                                         | créer un compte                                                    |
+| `npm run -s dev:device:provision -- --api-url https://… > camera.json` | provisionner une caméra de test                                    |
 
 ## Déboguer
 
@@ -64,16 +64,17 @@ est conservé entre les requêtes.
 ### Simuler une caméra sans matériel
 
 ```bash
-npm run dev:device:provision -- --api-url https://localhost --ca-file /etc/ssl/certs/ISRG_Root_X1.pem > /tmp/config.h
-# noter le code d'appairage affiché, l'utiliser dans l'app ; puis :
-DEVICE_ID=… DEVICE_SECRET=… node -e '
+npm run -s dev:device:provision -- --api-url https://localhost > /tmp/camera.json
+# code d'appairage : jq -r .pairingCode /tmp/camera.json (à saisir dans l'app), ou :
+#   npm run dev:device:assign -- --device-id $(jq -r .deviceId /tmp/camera.json) --email moi@test.fr
+DEVICE_ID=$(jq -r .deviceId /tmp/camera.json) DEVICE_SECRET=$(jq -r .deviceSecret /tmp/camera.json) node -e '
 const WebSocket = require("ws");
 const ws = new WebSocket("ws://127.0.0.1:3000/devices/connect", { headers: { Authorization: `Device ${process.env.DEVICE_ID}:${process.env.DEVICE_SECRET}` } });
 ws.on("open", () => { console.log("connectée"); ws.send(JSON.stringify({ type: "motion" })); });
 ws.on("message", (m) => console.log("commande", m.toString()));'
 ```
 
-(`DEVICE_ID` / `DEVICE_SECRET` se lisent dans `/tmp/config.h`.) Pour simuler un direct, envoyer des JPEG en
+Pour simuler un direct, envoyer des JPEG en
 binaire après `stream:start` — les tests d'intégration (`test/integration/api.test.ts`) en donnent un exemple complet.
 
 ### Inspecter la base

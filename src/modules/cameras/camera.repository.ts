@@ -44,6 +44,15 @@ export const cameraRepository = {
     return rows[0]?.id ?? null;
   },
 
+  /** Verrouille la caméra active portant cet identifiant de device (transaction requise). */
+  async lockByDeviceId(deviceId: string, db: Queryable): Promise<number | null> {
+    const { rows } = await db.query<{ id: number }>(
+      `SELECT id FROM cameras WHERE device_id = $1 AND revoked_at IS NULL FOR UPDATE`,
+      [deviceId],
+    );
+    return rows[0]?.id ?? null;
+  },
+
   async hasMembers(cameraId: number, db: Queryable = pool): Promise<boolean> {
     const { rowCount } = await db.query(`SELECT 1 FROM user_cameras WHERE camera_id = $1 LIMIT 1`, [cameraId]);
     return Boolean(rowCount);

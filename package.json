@@ -20,7 +20,9 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "dev:user:create": "tsx src/scripts/createUser.ts",
-    "dev:device:provision": "tsx src/scripts/provisionDevice.ts"
+    "dev:device:provision": "tsx src/scripts/provisionDevice.ts",
+    "device:assign": "node dist/scripts/assignDevice.js",
+    "dev:device:assign": "tsx src/scripts/assignDevice.ts"
   },
   "keywords": [
     "camera",

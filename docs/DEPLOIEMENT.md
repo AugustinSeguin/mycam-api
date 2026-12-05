@@ -94,24 +94,24 @@ server {
 
 ## Opérations courantes (sur le VPS, dans le dossier de l'API)
 
-| Besoin                   | Commande                                                                               |
-| ------------------------ | -------------------------------------------------------------------------------------- |
-| État / logs              | `pm2 status`, `pm2 logs my-camera-api`                                                 |
-| Redémarrer               | `pm2 reload my-camera-api`                                                             |
-| Appliquer les migrations | `npm run db:migrate`                                                                   |
-| Créer un compte          | `npm run user:create -- --email … --firstname … --lastname …`                          |
-| Provisionner une caméra  | `npm run -s device:provision -- --api-url https://api.mycam.cleanascode.fr > config.h` |
-| Révoquer une caméra      | `npm run device:revoke -- --device-id <uuid>`                                          |
-| Santé                    | `curl -s https://api.mycam.cleanascode.fr/health`                                      |
+| Besoin                   | Commande                                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| État / logs              | `pm2 status`, `pm2 logs my-camera-api`                                                    |
+| Redémarrer               | `pm2 reload my-camera-api`                                                                |
+| Appliquer les migrations | `npm run db:migrate`                                                                      |
+| Créer un compte          | `npm run user:create -- --email … --firstname … --lastname …`                             |
+| Provisionner une caméra  | `npm run -s device:provision -- --api-url https://api.mycam.cleanascode.fr > camera.json` |
+| Associer à un proche     | `npm run device:assign -- --device-id <uuid> --email … [--name Salon]`                    |
+| Révoquer une caméra      | `npm run device:revoke -- --device-id <uuid>`                                             |
+| Santé                    | `curl -s https://api.mycam.cleanascode.fr/health`                                         |
 
-Récupérer un `config.h` sur le PC sans le laisser traîner sur le VPS :
+Préparer une caméra à offrir (identité, association au proche, écriture dans la caméra, étiquette) :
+procédure complète dans `iot/docs/DEPLOIEMENT.md`. Récupérer l'identité sur le PC sans la laisser sur le VPS :
 
 ```bash
 ssh ovh 'cd /var/www/mycam-api && npm run -s device:provision -- --api-url https://api.mycam.cleanascode.fr' \
-  > ~/devspace/workspace/cam/iot/CameraWebServer/config.h
+  > camera.json   # contient le secret de la caméra : à supprimer après la préparation
 ```
-
-(l'étiquette s'affiche dans le terminal, le fichier ne contient que `config.h`).
 
 ## Sauvegardes
 

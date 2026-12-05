@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type WebSocket from "ws";
 import { pool } from "../../src/config/database";
+import { cameraService } from "../../src/modules/cameras/camera.service";
 import type { ProvisionedDevice } from "../../src/modules/devices/device.service";
 import {
   ApiClient,
@@ -129,6 +130,26 @@ describe("caméras", () => {
     const { camera } = await readJson<CameraBody>(await pair(alice, device.pairingCode));
     expect((await alice.request(`/cameras/${camera.id}`, { method: "DELETE" })).status).toBe(204);
     expect((await pair(bob, device.pairingCode)).status).toBe(201);
+  });
+});
+
+describe("association par l'administrateur", () => {
+  it("place la caméra dans le compte du proche, sans code", async () => {
+    const device = await provisionDevice();
+    await cameraService.assignToUser(device.deviceId, "BOB@test.fr", "Entrée");
+    const bob = await loggedIn(BOB);
+    const { cameras } = await readJson<{ cameras: { name: string; role: string }[] }>(await bob.request("/cameras"));
+    expect(cameras).toContainEqual(expect.objectContaining({ name: "Entrée", role: "owner" }));
+  });
+
+  it("refuse une caméra déjà associée", async () => {
+    const device = await provisionDevice();
+    await cameraService.assignToUser(device.deviceId, ALICE.email, "Salon");
+    await expect(cameraService.assignToUser(device.deviceId, BOB.email, "Pirate")).rejects.toMatchObject({
+      code: "ALREADY_PAIRED",
+    });
+    const bob = await loggedIn(BOB);
+    expect((await pair(bob, device.pairingCode)).status).toBe(400);
   });
 });
 

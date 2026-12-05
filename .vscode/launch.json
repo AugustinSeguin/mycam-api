@@ -21,7 +21,7 @@
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
     },
     {
-      "name": "Script admin : provisionner une caméra (local)",
+      "name": "Script admin : provisionner une caméra (local, JSON sur stdout)",
       "type": "node",
       "request": "launch",
       "runtimeArgs": ["--import", "tsx"],

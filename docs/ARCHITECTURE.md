@@ -94,9 +94,12 @@ sequenceDiagram
   participant Firmware
   participant App
   Admin->>API: npm run device:provision
-  API-->>Admin: config.h (id + secret) et étiquette (code d'appairage)
-  Admin->>Firmware: flash avec config.h
-  App->>API: POST /cameras/pair { pairingCode, name }
+  API-->>Admin: camera.json (id, secret, code d'appairage, mot de passe d'AP)
+  Admin->>Firmware: prepare_camera.py écrit l'identité (et le Wi-Fi du foyer) en NVS
+  opt Caméra offerte « prête à brancher »
+    Admin->>API: npm run device:assign --email du proche
+  end
+  App->>API: POST /cameras/pair { pairingCode, name } (si non associée par l'admin)
   API->>API: HMAC(code) trouvé, aucun membre → l'utilisateur devient propriétaire
   API-->>App: 201 { camera }
 ```

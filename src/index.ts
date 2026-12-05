@@ -1,15 +1,9 @@
-import http from "node:http";
-import { createApp } from "./app";
 import { env } from "./config/env";
 import { pool } from "./config/database";
 import { logger } from "./config/logger";
-import { initDeviceGateway } from "./devices/deviceGateway";
-import { initUserSocket } from "./realtime/userSocket";
+import { createServer } from "./server";
 
-const server = http.createServer(createApp());
-
-initUserSocket(server);
-initDeviceGateway(server);
+const server = createServer();
 
 // Par défaut l'API n'écoute qu'en local : Nginx (TLS) est le seul point d'entrée public.
 server.listen(env.PORT, env.HOST, () => {

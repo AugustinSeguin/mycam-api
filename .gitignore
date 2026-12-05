@@ -13,7 +13,9 @@ secrets-to-purge.txt
 .env.*.local
 
 # IDE and editor
-.vscode/
+.vscode/*
+!.vscode/launch.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo

@@ -1,32 +1,63 @@
-name: Build and Deploy Node API
+name: API — vérifications et déploiement
 
+# develop et PR : vérifications. main : vérifications puis déploiement sur le VPS.
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy-api:
+  check:
     runs-on: ubuntu-latest
-
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mycam_test
+          POSTGRES_USER: mycam_app
+          POSTGRES_PASSWORD: mycam_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mycam_app" --health-interval 5s --health-retries 10
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Audit des dépendances de production
+        run: npm audit --omit=dev --audit-level=high
+      - name: Typecheck, lint, format, tests
+        run: npm run check
+      - run: npm run build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: api-dist
+          path: |
+            dist
+            package.json
+            package-lock.json
 
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build project (si TypeScript)
-        run: npm run build --if-present
-
-      - name: Deploy files to VPS
-        uses: appleboy/scp-action@v0.1.7
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: api-dist
+      - name: Copie sur le VPS
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
@@ -34,19 +65,17 @@ jobs:
           port: ${{ secrets.VPS_PORT }}
           source: "dist/*,package.json,package-lock.json"
           target: ${{ secrets.VPS_TARGET_PATH_API }}
-          strip_components: 0 
-
-      - name: Post-deployment commands via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Installation, migrations, redémarrage
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
+            set -e
             cd ${{ secrets.VPS_TARGET_PATH_API }}
-            # Installation des dépendances de production uniquement sur le VPS
-            npm install --production
-            # Redémarrage de l'application avec PM2
-            pm2 restart my-camera-api || pm2 start dist/index.js --name my-camera-api
+            npm ci --omit=dev
+            npm run db:migrate
+            pm2 reload my-camera-api || pm2 start dist/index.js --name my-camera-api
             pm2 save

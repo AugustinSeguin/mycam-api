@@ -4,12 +4,15 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env";
 import { pool } from "./config/database";
-import { asyncHandler, errorHandler, notFound } from "./http/errors";
+import { asyncHandler } from "./http/asyncHandler";
+import { errorHandler } from "./http/errorHandler";
 import { apiLimiter } from "./http/middleware/rateLimiters";
-import { adminRouter } from "./http/routes/admin.routes";
-import { authRouter } from "./http/routes/auth.routes";
-import { camerasRouter } from "./http/routes/cameras.routes";
+import { adminRouter } from "./modules/admin/admin.routes";
+import { authRouter } from "./modules/auth/auth.routes";
+import { camerasRouter } from "./modules/cameras/camera.routes";
+import { notFound } from "./shared/errors";
 
+/** Application Express (HTTP uniquement). Les WebSockets sont branchés dans server.ts. */
 export const createApp = () => {
   const app = express();
 
@@ -17,14 +20,14 @@ export const createApp = () => {
   // Derrière Nginx : req.ip = vraie IP client (rate limiting), X-Forwarded-For non falsifiable au-delà.
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
-  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } })); // audit H3
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "same-site" } }));
   app.use(
     cors({
-      origin: env.CLIENT_URL, // audit M2 : origine exacte, plus de reflet
+      origin: env.CLIENT_URL,
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
       allowedHeaders: ["Content-Type"],
-    })
+    }),
   );
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
@@ -35,7 +38,7 @@ export const createApp = () => {
     asyncHandler(async (_req, res) => {
       await pool.query("SELECT 1");
       res.json({ status: "ok" });
-    })
+    }),
   );
 
   app.use("/auth", authRouter);

@@ -30,7 +30,7 @@ const schema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
 
     FIRMWARE_BASE_URL: z.string().url().optional(),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+    LOG_LEVEL: z.enum(["silent", "fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   })
   .superRefine((value, ctx) => {
     if (value.NODE_ENV === "production" && !value.CLIENT_URL.startsWith("https://")) {
@@ -50,4 +50,7 @@ if (!parsed.success) {
 export const env = Object.freeze({
   ...parsed.data,
   isProduction: parsed.data.NODE_ENV === "production",
+  isDevelopment: parsed.data.NODE_ENV === "development",
 });
+
+export type Env = typeof env;

@@ -1,16 +1,16 @@
-import "dotenv/config";
 import { Pool } from "pg";
+import { env } from "./env";
+import { logger } from "./logger";
 
-const pool = new Pool({
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT) || 5432,
-  database: process.env.DB_NAME,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+export const pool = new Pool({
+  host: env.DB_HOST,
+  port: env.DB_PORT,
+  database: env.DB_NAME,
+  user: env.DB_USER,
+  password: env.DB_PASSWORD,
+  max: 10,
 });
 
 pool.on("error", (err) => {
-  console.error("Unexpected error on idle client", err);
+  logger.error({ err }, "Erreur inattendue sur une connexion PostgreSQL inactive");
 });
-
-export default pool;

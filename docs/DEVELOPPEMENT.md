@@ -77,6 +77,21 @@ ws.on("message", (m) => console.log("commande", m.toString()));'
 Pour simuler un direct, envoyer des JPEG en
 binaire après `stream:start` — les tests d'intégration (`test/integration/api.test.ts`) en donnent un exemple complet.
 
+### Tester avec une vraie caméra (réseau local)
+
+Firmware `esp32cam-lan` (WebSocket en clair vers une IP privée uniquement) : voir
+`arduino-esp32-cam-AI-thinker/docs/DEVELOPPEMENT.md`. Côté API, dans `.env` :
+
+```bash
+HOST=0.0.0.0                          # joignable par la caméra et le téléphone (et non plus seulement 127.0.0.1)
+CLIENT_URL=http://<IP-du-PC>:5173     # le front est alors ouvert via l'IP, y compris sur le PC
+COOKIE_SAMESITE=lax
+TRUST_PROXY_HOPS=0                    # pas de Nginx devant l'API en local
+```
+
+Côté front : `VITE_API_URL=http://<IP-du-PC>:3000`. Les notifications système ne fonctionnent pas en `http://IP`
+(le navigateur exige HTTPS) : c'est normal en local.
+
 ### Inspecter la base
 
 ```bash

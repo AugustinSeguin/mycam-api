@@ -6,6 +6,7 @@ import { loginLimiter } from "../../http/middleware/rateLimiters";
 import { validateBody } from "../../http/middleware/validate";
 import { currentUser } from "../../http/requestContext";
 import { AppError } from "../../shared/errors";
+import { pushService } from "../push/push.service";
 import { disconnectUser } from "../realtime/userSocket";
 import { closeSession, openSession } from "./session";
 import { emailSchema, userService } from "./user.service";
@@ -52,6 +53,8 @@ authRouter.put(
   asyncHandler(async (req, res) => {
     const { id } = currentUser(req);
     const tokenVersion = await userService.changePassword(id, req.body.currentPassword, req.body.newPassword);
+    // Plus de notifications vers les anciens appareils ; celui-ci se réabonne de lui-même au rechargement.
+    await pushService.forgetUser(id);
     disconnectUser(id);
     openSession(res, id, tokenVersion);
     res.status(204).end();
@@ -65,6 +68,7 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const { id } = currentUser(req);
     await userService.revokeAllSessions(id);
+    await pushService.forgetUser(id);
     disconnectUser(id);
     closeSession(res);
     res.status(204).end();

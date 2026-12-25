@@ -63,7 +63,12 @@ COOKIE_SAMESITE=strict
 TRUST_PROXY_HOPS=1
 FIRMWARE_BASE_URL=https://api.mycam.cleanascode.fr/firmware/
 LOG_LEVEL=info
+VAPID_PUBLIC_KEY=…         # notifications push : npm run push:keys (une seule fois)
+VAPID_PRIVATE_KEY=…        # ⚠️ les changer désabonne tous les téléphones
 ```
+
+Les clés VAPID sont générées automatiquement par `deployer-mycam.sh` (étape 3) si elles manquent.
+`VAPID_SUBJECT` est facultatif (par défaut : `CLIENT_URL`).
 
 ### Nginx
 
@@ -104,6 +109,7 @@ server {
 | Associer à un proche     | `npm run device:assign -- --device-id <uuid> --email … [--name Salon]`                    |
 | Révoquer une caméra      | `npm run device:revoke -- --device-id <uuid>`                                             |
 | Santé                    | `curl -s https://api.mycam.cleanascode.fr/health`                                         |
+| Clés push (une fois)     | `npm run -s push:keys >> .env && pm2 reload my-camera-api --update-env`                   |
 
 Préparer une caméra à offrir (identité, association au proche, écriture dans la caméra, étiquette) :
 procédure complète dans `iot/docs/DEPLOIEMENT.md`. Récupérer l'identité sur le PC sans la laisser sur le VPS :

@@ -1,4 +1,8 @@
+import webpush from "web-push";
 import { defineConfig } from "vitest/config";
+
+// Clés VAPID jetables, générées à chaque exécution (aucune clé dans le dépôt).
+const vapid = webpush.generateVAPIDKeys();
 
 /**
  * Variables d'environnement de test. La base pointe par défaut sur le PostgreSQL du
@@ -18,6 +22,8 @@ const testEnv = {
   COOKIE_SAMESITE: "lax",
   FIRMWARE_BASE_URL: "https://firmware.test/",
   LOG_LEVEL: "silent",
+  VAPID_PUBLIC_KEY: vapid.publicKey,
+  VAPID_PRIVATE_KEY: vapid.privateKey,
 };
 
 export default defineConfig({

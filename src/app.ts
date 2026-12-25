@@ -10,6 +10,7 @@ import { apiLimiter } from "./http/middleware/rateLimiters";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { authRouter } from "./modules/auth/auth.routes";
 import { camerasRouter } from "./modules/cameras/camera.routes";
+import { pushRouter } from "./modules/push/push.routes";
 import { notFound } from "./shared/errors";
 
 /** Application Express (HTTP uniquement). Les WebSockets sont branchés dans server.ts. */
@@ -44,6 +45,7 @@ export const createApp = () => {
   app.use("/auth", authRouter);
   app.use("/cameras", camerasRouter);
   app.use("/admin", adminRouter);
+  app.use("/push", pushRouter);
 
   app.use((_req, _res, next) => next(notFound("Route non trouvée.")));
   app.use(errorHandler);

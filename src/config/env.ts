@@ -30,11 +30,26 @@ const schema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
 
     FIRMWARE_BASE_URL: z.string().url().optional(),
+
+    // Notifications push (npm run push:keys). Absentes : l'API fonctionne, sans notifications.
+    VAPID_PUBLIC_KEY: z.string().min(40).optional(),
+    VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+    VAPID_SUBJECT: z
+      .string()
+      .regex(/^(https:\/\/|mailto:).+/, "VAPID_SUBJECT doit commencer par https:// ou mailto:")
+      .optional(),
     LOG_LEVEL: z.enum(["silent", "fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   })
   .superRefine((value, ctx) => {
     if (value.NODE_ENV === "production" && !value.CLIENT_URL.startsWith("https://")) {
       ctx.addIssue({ code: "custom", path: ["CLIENT_URL"], message: "CLIENT_URL doit être en https en production" });
+    }
+    if (Boolean(value.VAPID_PUBLIC_KEY) !== Boolean(value.VAPID_PRIVATE_KEY)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["VAPID_PRIVATE_KEY"],
+        message: "VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY vont ensemble",
+      });
     }
   });
 

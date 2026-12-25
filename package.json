@@ -9,6 +9,7 @@
     "build": "tsc && node -e \"require('fs').cpSync('src/db/migrations','dist/db/migrations',{recursive:true})\"",
     "db:migrate": "node dist/scripts/migrate.js",
     "user:create": "node dist/scripts/createUser.js",
+    "push:keys": "node dist/scripts/generateVapidKeys.js",
     "device:provision": "node dist/scripts/provisionDevice.js",
     "device:revoke": "node dist/scripts/revokeDevice.js",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
@@ -20,6 +21,7 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "dev:user:create": "tsx src/scripts/createUser.ts",
+    "dev:push:keys": "tsx src/scripts/generateVapidKeys.ts",
     "dev:device:provision": "tsx src/scripts/provisionDevice.ts",
     "device:assign": "node dist/scripts/assignDevice.js",
     "dev:device:assign": "tsx src/scripts/assignDevice.ts"
@@ -45,6 +47,7 @@
     "pg": "^8.23.1",
     "pino": "^9.14.0",
     "socket.io": "^4.8.4",
+    "web-push": "^3.6.7",
     "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
@@ -57,6 +60,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.0.3",
     "@types/pg": "^8.16.0",
+    "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.2",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.9",

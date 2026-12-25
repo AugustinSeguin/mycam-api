@@ -22,6 +22,7 @@ envoyé automatiquement par le navigateur (`credentials: "include"`).
 | `EMAIL_TAKEN`                            | 409  | email déjà utilisé                               |
 | `TOO_MANY_REQUESTS` / `TOO_MANY_VIEWERS` | 429  | limitation                                       |
 | `CAMERA_OFFLINE`                         | 503  | caméra non connectée                             |
+| `PUSH_DISABLED`                          | 503  | notifications push non configurées (clés VAPID)  |
 | `INTERNAL_ERROR`                         | 500  | erreur serveur (voir les logs)                   |
 
 ## Authentification
@@ -35,6 +36,17 @@ envoyé automatiquement par le navigateur (`credentials: "include"`).
 | POST    | `/auth/logout-all` | —                                              | `204`, toutes les sessions révoquées                              |
 
 `user` : `{ id, email, firstname, lastname, role: "admin" | "user" }`.
+
+## Notifications push (session requise)
+
+| Méthode | Route                 | Corps                                  | Réponse                                                              |
+| ------- | --------------------- | -------------------------------------- | -------------------------------------------------------------------- |
+| GET     | `/push/public-key`    | —                                      | `200 { publicKey }` ; `503 PUSH_DISABLED` si les clés VAPID manquent |
+| POST    | `/push/subscriptions` | `{ endpoint, keys: { p256dh, auth } }` | `201` ; 10 appareils max par compte (les plus anciens sont retirés)  |
+| DELETE  | `/push/subscriptions` | `{ endpoint }`                         | `204`                                                                |
+
+`endpoint` doit être une adresse `https` d'un service de notification connu (FCM, Mozilla, Apple, Windows),
+sinon `400 VALIDATION_ERROR`. Contenu envoyé au téléphone : `{ title, body, url, tag }`.
 
 ## Caméras (session requise)
 

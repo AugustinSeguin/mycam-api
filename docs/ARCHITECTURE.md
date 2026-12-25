@@ -50,6 +50,7 @@ src/
 │   ├── cameras/           routes, camera.service (appairage, propriété), repository, schémas, DTO
 │   ├── devices/           passerelle WS, hub en mémoire, protocole, service (provisioning, auth), liveStream
 │   ├── notifications/     alertes : service (limitation, diffusion), repository
+│   ├── push/              notifications push (Web Push / VAPID) : abonnements par appareil, envoi
 │   ├── realtime/          Socket.IO utilisateurs (rooms user:<id>)
 │   └── admin/             OTA
 ├── db/                    migrator.ts + migrations/*.sql
@@ -126,7 +127,16 @@ sequenceDiagram
 ### Alerte de mouvement
 
 Caméra → `{"type":"motion","ts":…}` → `notificationService.recordMotion` (limite : 1 / 5 s et 30 / h par
-caméra) → insertion en base → `emitToUsers(membres avec alertes actives, "notification", …)`.
+caméra) → insertion en base → `emitToUsers(membres avec alertes actives, "notification", …)` (app ouverte)
+→ `pushService.sendToUsers(mêmes membres, …)` (téléphone, app fermée).
+
+Le push n'est jamais bloquant : envoi en parallèle (`Promise.allSettled`), erreurs journalisées, abonnements
+expirés (404 / 410) supprimés. `topic` = `camera-<id>` : une alerte encore en attente est remplacée par la
+suivante de la même caméra ; TTL 1 h (une alerte plus vieille n'a plus d'intérêt). Les adresses d'abonnement
+sont limitées aux services officiels (FCM, Mozilla, Apple, Windows) : l'API ne peut pas être utilisée pour
+appeler une adresse arbitraire. Sans clés VAPID, le push est désactivé (`/push/public-key` → 503) et tout
+le reste fonctionne. Changement de mot de passe et « déconnecter tous les appareils » suppriment les
+abonnements de l'utilisateur.
 
 ## Données
 
@@ -135,10 +145,12 @@ erDiagram
   users ||--o{ user_cameras : "membre"
   cameras ||--o{ user_cameras : ""
   cameras ||--o{ notifications : ""
+  users ||--o{ push_subscriptions : "appareils"
   users { int id PK; string email UK; string password "bcrypt"; string role; int token_version }
   cameras { int id PK; uuid device_id UK; char secret_hash "HMAC"; char pairing_code_hash UK; timestamptz last_seen_at; timestamptz revoked_at }
   user_cameras { int user_id PK; int camera_id PK; string role "owner|viewer"; bool alerts_enabled }
   notifications { int id PK; int camera_id FK; string type; string message; timestamp created_at }
+  push_subscriptions { int id PK; int user_id FK; string endpoint UK; string p256dh; string auth; timestamptz last_success_at }
 ```
 
 Le schéma évolue uniquement par **migrations** (`src/db/migrations/00N_*.sql`), appliquées une fois et
